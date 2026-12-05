@@ -9,10 +9,20 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - run: unzip -q SecureChat-v4.zip
-      - run: sed -i 's#http://10.0.2.2:8080#http://127.0.0.1:8080#' SecureChat/app/build.gradle.kts
-      - run: chmod +x SecureChat/gradlew
-      - run: cd SecureChat && ./gradlew assembleDebug --no-daemon
+      - name: Unzip
+        run: |
+          unzip -q SecureChat-v4.zip
+          grep -rl "10.0.2.2" SecureChat/app/src | xargs -r sed -i 's/10.0.2.2/127.0.0.1/g'
+          chmod +x SecureChat/gradlew
+      - name: Build
+        run: |
+          cd SecureChat
+          set +e
+          ./gradlew assembleDebug --no-daemon --console=plain > ../build.log 2>&1
+          code=$?
+          echo "## Xatolar" >> $GITHUB_STEP_SUMMARY
+          grep -E "^e: |error:|What went wrong|Could not resolve|FAILED" -A4 ../build.log | head -60 >> $GITHUB_STEP_SUMMARY
+          exit $code
       - uses: actions/upload-artifact@v4
         with:
           name: SecureChat-apk
